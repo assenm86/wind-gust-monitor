@@ -1,0 +1,30 @@
+name: Wind Gust Monitor
+
+on:
+  schedule:
+    # 8:00 AM to 6:50 PM EST (13:00 to 23:50 UTC)
+    - cron: '*/10 13-23 * * *'
+    # 7:00 PM to 11:50 PM EST (00:00 to 04:50 UTC)
+    - cron: '*/10 0-4 * * *'
+    # 12:00 AM to 12:30 AM EST (05:00 to 05:30 UTC)
+    - cron: '0,10,20,30 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-weather:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run wind check
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+        run: python check_wind.py
+      - name: Save wind state
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add wind_state.txt
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update wind state" && git push)
