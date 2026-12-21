@@ -13,8 +13,9 @@ OVERNIGHT_GAP_SECONDS = 7200  # 2 hours (resets automatically after 12:30 AM - 8
 
 WEBHOOK_URL = os.environ.get("WEBHOOK_URL", "")
 
+API_HOST = "api." + "open-meteo.com"
 API_URL = (
-    f"https://open-meteo.com?"
+    f"https://{API_HOST}/v1/forecast?"
     f"latitude={LATITUDE}&longitude={LONGITUDE}"
     f"&current=wind_speed_10m,wind_gusts_10m&wind_speed_unit=mph"
 )
@@ -50,9 +51,13 @@ def save_state(is_windy):
         f.write(f"{state_str},{int(time.time())}")
 
 def main():
+    print(f"Fetching weather from: {API_URL}")
     req = urllib.request.Request(API_URL, headers=HEADERS, method="GET")
     with urllib.request.urlopen(req, timeout=10) as response:
-        data = json.loads(response.read().decode())
+        raw_text = response.read().decode()
+        if not raw_text.strip():
+            raise ValueError(f"Empty response from server (HTTP {response.status})")
+        data = json.loads(raw_text)
         current = data.get("current", {})
         speed = current.get("wind_speed_10m", 0)
         gusts = current.get("wind_gusts_10m", 0)
