@@ -19,11 +19,15 @@ API_URL = (
     f"&current=wind_speed_10m,wind_gusts_10m&wind_speed_unit=mph"
 )
 
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+}
+
 def trigger_webhook(url):
     if not url:
         print("Webhook URL missing.")
         return
-    req = urllib.request.Request(url, method="GET")
+    req = urllib.request.Request(url, headers=HEADERS, method="GET")
     with urllib.request.urlopen(req, timeout=10) as response:
         print(f"Webhook triggered! Status: {response.status}")
 
@@ -46,7 +50,8 @@ def save_state(is_windy):
         f.write(f"{state_str},{int(time.time())}")
 
 def main():
-    with urllib.request.urlopen(API_URL, timeout=10) as response:
+    req = urllib.request.Request(API_URL, headers=HEADERS, method="GET")
+    with urllib.request.urlopen(req, timeout=10) as response:
         data = json.loads(response.read().decode())
         current = data.get("current", {})
         speed = current.get("wind_speed_10m", 0)
